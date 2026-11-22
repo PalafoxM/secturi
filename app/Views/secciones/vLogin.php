@@ -435,10 +435,11 @@ body {
         class="parallax login-background"
         data-depth="1"
         data-backgrounds="<?= esc(implode('|', [
-            base_url('assets/images/backgrounds/globo_03.jpg'),
-            base_url('assets/images/backgrounds/globo_gto.jpg'),
-            base_url('assets/images/backgrounds/globos_01.jpg'),
-            base_url('assets/images/backgrounds/globo_02.jpg'),
+            base_url('assets/images/backgrounds/IMG8.jpg'),
+            base_url('assets/images/backgrounds/guanajuato.jpg'),
+            base_url('assets/images/backgrounds/img3.jpg'),
+            base_url('assets/images/backgrounds/uni2.jpg'),
+            base_url('assets/images/backgrounds/sopenia_nieve.jpg'),
         ]), 'attr') ?>"
         alt=""
       />

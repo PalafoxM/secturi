@@ -92,31 +92,37 @@ function iniciarParticulasLogin() {
 
   const context = canvas.getContext('2d');
   const reducirMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const colores = ['#fff7a8', '#ffe66d', '#ffd43b', '#d9ff70'];
   let ancho = 0;
   let alto = 0;
   let escala = 1;
-  let tiempo = 0;
-  let particulas = [];
+  let tiempoAnterior = 0;
+  let copos = [];
 
-  function crearParticula(aleatoriaEnPantalla) {
+  function cantidadCopos() {
+    const area = ancho * alto;
+    return Math.max(8, Math.min(15, Math.round(8 + (area / 2000000) * 7)));
+  }
+
+  function crearCopo(aleatorioEnPantalla) {
+    const profundidad = 0.45 + Math.random() * 0.55;
+
     return {
       x: Math.random() * ancho,
-      y: aleatoriaEnPantalla ? Math.random() * alto : alto + 15 + Math.random() * 60,
-      radio: 1.1 + Math.random() * 2.1,
-      velocidadX: -0.06 + Math.random() * 0.12,
-      velocidadY: -(0.04 + Math.random() * 0.12),
-      faseViento: Math.random() * Math.PI * 2,
-      frecuenciaViento: 0.007 + Math.random() * 0.01,
-      fuerzaViento: 0.08 + Math.random() * 0.18,
-      faseBrillo: Math.random() * Math.PI * 2,
-      frecuenciaBrillo: 0.018 + Math.random() * 0.025,
-      color: colores[Math.floor(Math.random() * colores.length)],
-      opacidad: 0.32 + Math.random() * 0.48
+      y: aleatorioEnPantalla ? Math.random() * alto : -20 - Math.random() * 100,
+      radio: 0.9 + profundidad * 2.1 + Math.random() * 0.35,
+      velocidadY: 0.16 + profundidad * 0.24 + Math.random() * 0.08,
+      deriva: -0.025 + Math.random() * 0.05,
+      faseBrisa: Math.random() * Math.PI * 2,
+      frecuenciaBrisa: 0.00035 + Math.random() * 0.00055,
+      fuerzaBrisa: 0.035 + profundidad * 0.075 + Math.random() * 0.035,
+      opacidad: 0.2 + profundidad * 0.42 + Math.random() * 0.1,
+      estiramiento: 0.82 + Math.random() * 0.3
     };
   }
 
   function ajustarCanvas() {
+    const anchoAnterior = ancho;
+    const altoAnterior = alto;
     ancho = window.innerWidth;
     alto = window.innerHeight;
     escala = Math.min(window.devicePixelRatio || 1, 2);
@@ -126,34 +132,42 @@ function iniciarParticulasLogin() {
     canvas.style.height = alto + 'px';
     context.setTransform(escala, 0, 0, escala, 0, 0);
 
-    const cantidadBase = ancho < 768 ? 18 : 32;
-    const cantidad = Math.min(52, cantidadBase + Math.round((ancho * alto) / 80000));
-    particulas = Array.from({ length: cantidad }, () => crearParticula(true));
+    const cantidad = cantidadCopos();
+    if (!copos.length || !anchoAnterior || !altoAnterior) {
+      copos = Array.from({ length: cantidad }, () => crearCopo(true));
+      return;
+    }
+
+    copos.forEach((copo) => {
+      copo.x = (copo.x / anchoAnterior) * ancho;
+      copo.y = (copo.y / altoAnterior) * alto;
+    });
+
+    while (copos.length < cantidad) {
+      copos.push(crearCopo(true));
+    }
+    if (copos.length > cantidad) {
+      copos.length = cantidad;
+    }
   }
 
-  function dibujarLuciernaga(particula) {
-    const pulso = 0.42 + ((Math.sin(
-      tiempo * particula.frecuenciaBrillo + particula.faseBrillo
-    ) + 1) / 2) * 0.58;
-    const opacidad = particula.opacidad * pulso;
-    const radioBrillo = particula.radio * (4.5 + pulso * 2.5);
+  function dibujarCopo(copo) {
+    const aparicion = Math.max(0, Math.min(1, (copo.y + 20) / 80));
+    const desaparicion = Math.max(0, Math.min(1, (alto + 25 - copo.y) / 95));
+    const opacidad = copo.opacidad * Math.min(aparicion, desaparicion);
+
+    if (opacidad <= 0) {
+      return;
+    }
 
     context.save();
-    context.translate(particula.x, particula.y);
-    context.globalAlpha = opacidad * 0.45;
-    const halo = context.createRadialGradient(0, 0, 0, 0, 0, radioBrillo);
-    halo.addColorStop(0, particula.color);
-    halo.addColorStop(0.35, 'rgba(255, 230, 109, 0.55)');
-    halo.addColorStop(1, 'rgba(255, 214, 59, 0)');
-    context.fillStyle = halo;
+    context.translate(copo.x, copo.y);
+    context.globalAlpha = opacidad;
+    context.fillStyle = '#ffffff';
+    context.shadowColor = 'rgba(255, 255, 255, 0.28)';
+    context.shadowBlur = copo.radio * 1.5;
     context.beginPath();
-    context.arc(0, 0, radioBrillo, 0, Math.PI * 2);
-    context.fill();
-
-    context.globalAlpha = Math.min(1, opacidad + 0.25);
-    context.fillStyle = particula.color;
-    context.beginPath();
-    context.arc(0, 0, particula.radio, 0, Math.PI * 2);
+    context.ellipse(0, 0, copo.radio, copo.radio * copo.estiramiento, 0, 0, Math.PI * 2);
     context.fill();
     context.restore();
   }
@@ -161,29 +175,30 @@ function iniciarParticulasLogin() {
   function dibujar() {
     context.clearRect(0, 0, ancho, alto);
 
-    particulas.forEach((particula) => {
-      dibujarLuciernaga(particula);
+    copos.forEach((copo) => {
+      dibujarCopo(copo);
     });
 
     context.globalAlpha = 1;
   }
 
-  function animar() {
-    tiempo += 1;
+  function animar(tiempoActual) {
+    const delta = tiempoAnterior
+      ? Math.min(2.5, (tiempoActual - tiempoAnterior) / 16.667)
+      : 1;
+    tiempoAnterior = tiempoActual;
 
-    particulas.forEach((particula, indice) => {
-      const viento = Math.sin(
-        tiempo * particula.frecuenciaViento + particula.faseViento
-      ) * particula.fuerzaViento;
+    copos.forEach((copo, indice) => {
+      const brisa = Math.sin(
+        tiempoActual * copo.frecuenciaBrisa + copo.faseBrisa
+      ) * copo.fuerzaBrisa;
 
-      particula.x += particula.velocidadX + viento;
-      particula.y += particula.velocidadY + Math.cos(
-        tiempo * particula.frecuenciaViento * 0.7 + particula.faseViento
-      ) * 0.05;
+      copo.x += (copo.deriva + brisa) * delta;
+      copo.y += copo.velocidadY * delta;
 
-      const margen = 20;
-      if (particula.y < -margen || particula.x < -margen || particula.x > ancho + margen) {
-        particulas[indice] = crearParticula(false);
+      const margen = 35;
+      if (copo.y > alto + margen || copo.x < -margen || copo.x > ancho + margen) {
+        copos[indice] = crearCopo(false);
       }
     });
 
@@ -199,7 +214,7 @@ function iniciarParticulasLogin() {
     return;
   }
 
-  animar();
+  window.requestAnimationFrame(animar);
 }
 
 iniciarParticulasLogin();
