@@ -437,7 +437,7 @@ body {
         data-backgrounds="<?= esc(implode('|', [
             base_url('assets/images/backgrounds/IMG8.jpg'),
             base_url('assets/images/backgrounds/guanajuato.jpg'),
-            base_url('assets/images/backgrounds/img3.jpg'),
+            base_url('assets/images/backgrounds/subterranea.webp'),
             base_url('assets/images/backgrounds/uni2.jpg'),
             base_url('assets/images/backgrounds/sopenia_nieve.jpg'),
         ]), 'attr') ?>"
