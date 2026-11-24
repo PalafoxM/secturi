@@ -629,6 +629,7 @@
 <link href="<?php echo base_url(); ?>assets/css/metisMenu.min.css" rel="stylesheet" type="text/css" />
 
 <script src="<?= base_url(); ?>plugins/select2/select2.min.js"></script>
+<script src="<?= base_url('js/susi-formdata-seguro.js') ?>?v=<?= filemtime(FCPATH . 'js/susi-formdata-seguro.js') ?>"></script>
 
 
 
@@ -1169,7 +1170,7 @@
             $btn.prop('disabled', true);
             $btn.html('<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Procesando...');
 
-             var formData = new FormData(document.getElementById("formPagoTerceros"));
+             var formData = SusiFormDataSeguro.crear(document.getElementById("formPagoTerceros"));
              var is2025 = <?= (isset($es2025) && $es2025) ? 'true' : 'false' ?>;
              $.ajax({
                 url: "<?php echo base_url(); ?>index.php/Agregar/guardaFormatoPT",

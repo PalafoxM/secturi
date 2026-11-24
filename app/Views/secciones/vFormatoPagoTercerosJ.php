@@ -563,6 +563,7 @@
 <link href="<?php echo base_url(); ?>assets/css/metisMenu.min.css" rel="stylesheet" type="text/css" />
 
 <script src="<?= base_url(); ?>plugins/select2/select2.min.js"></script>
+<script src="<?= base_url('js/susi-formdata-seguro.js') ?>?v=<?= filemtime(FCPATH . 'js/susi-formdata-seguro.js') ?>"></script>
 
 <script>
     $(function() {
@@ -713,7 +714,7 @@
             $.ajax({
                 url: '<?= base_url() ?>index.php/Agregar/guardaFormatoPT',
                 type: 'POST',
-                data: new FormData(document.getElementById('formPagoTerceros')),
+                data: SusiFormDataSeguro.crear(document.getElementById('formPagoTerceros')),
                 processData: false,
                 contentType: false,
                 dataType: 'json',
