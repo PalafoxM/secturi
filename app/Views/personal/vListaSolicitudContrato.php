@@ -106,12 +106,12 @@
                                                             <button class="btn btn-sm btn-primary" title="Subir Instrumento Juridico" onclick="subirInstrumentoJuridico(<?= $sol->id_solicitud_contrato ?>)"><i class="fas fa-upload"></i> Subir Instrumento</button>
                                                         <?php endif; ?>
                                                         <?php if (in_array($session->id_perfil, [1,7])): ?>
-                                                            <button class="btn btn-sm btn-dark" title="Subir No. Contrato" onclick='subirNoContrato(<?= (int) $sol->id_solicitud_contrato ?>, <?= json_encode((string) ($sol->no_contrato ?? ''), JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
+                                                            <button class="btn btn-sm btn-dark" title="Subir No. Contrato" onclick='subirNoContrato(<?= (int) $sol->id_solicitud_contrato ?>, <?= json_encode((string) ($sol->no_contrato ?? ''), JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>, <?= json_encode((string) ($sol->asignado ?? ''), JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>)'>
                                                                 <i class="fas fa-file-signature"></i>
                                                             </button>
                                                         <?php endif; ?>
                                                         <?php if (!empty($sol->no_contrato)): ?>
-                                                            <button class="btn btn-sm btn-outline-info" title="Ver No. Contrato" onclick='verNoDocumento("No. Contrato", <?= json_encode((string) $sol->no_contrato, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
+                                                            <button class="btn btn-sm btn-outline-info" title="Ver No. Contrato" onclick='verNoDocumento("No. Contrato", <?= json_encode((string) $sol->no_contrato, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>, <?= json_encode((string) ($sol->asignado ?? ''), JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>)'>
                                                                 <i class="fas fa-hashtag"></i>
                                                             </button>
                                                         <?php endif; ?>
@@ -206,7 +206,19 @@
 $(document).ready(function(){ $('#datatable-contratos').DataTable({ language:{ url:'https://cdn.datatables.net/plug-ins/1.10.25/i18n/Spanish.json' } }); });
 function declinaSolicitud(id){ Swal.fire({ title:'Deseas declinar la solicitud?', text:'Ingresa el motivo de la declinacion:', icon:'warning', input:'textarea', inputPlaceholder:'Escribe el motivo aqui...', showCancelButton:true, confirmButtonColor:'#d33', cancelButtonColor:'#3085d6', confirmButtonText:'Si, declinar', cancelButtonText:'Cancelar', preConfirm:(motivo)=>{ if(!motivo || motivo.trim()===''){ Swal.showValidationMessage('El motivo es obligatorio'); return false; } return motivo; } }).then((result)=>{ if(result.isConfirmed){ $.post('<?= base_url("index.php/Principal/declinarSolicitudContrato") ?>',{ id_solicitud:id, motivo:result.value },function(response){ if(!response.error){ Swal.fire('Declinado','El registro ha sido declinado.','success').then(()=>location.reload()); } else { Swal.fire('Error','No se pudo declinar el registro.','error'); } }); } }); }
 function verMotivo(motivo){ Swal.fire({ title:'Motivo de Declinacion', text: motivo || 'No se especifico un motivo.', icon:'info', confirmButtonText:'Cerrar', confirmButtonColor:'#5b73e8' }); }
-function verNoDocumento(titulo, valor){ Swal.fire({ title: titulo, text: valor, icon: 'info', confirmButtonText: 'Cerrar', confirmButtonColor: '#5b73e8' }); }
+function verNoDocumento(titulo, valor, asignado) {
+    Swal.fire({
+        title: titulo,
+        html: '<p class="mb-3" data-numero></p><p class="mb-0"><strong>Asignado:</strong> <span data-asignado></span></p>',
+        didOpen: (popup) => {
+            popup.querySelector('[data-numero]').textContent = valor;
+            popup.querySelector('[data-asignado]').textContent = asignado || 'Sin asignar';
+        },
+        icon: 'info',
+        confirmButtonText: 'Cerrar',
+        confirmButtonColor: '#5b73e8'
+    });
+}
 function eliminarSolicitud(id){ Swal.fire({ title:'Deseas eliminar la solicitud?', text:'No podras revertir esto', icon:'warning', showCancelButton:true, confirmButtonColor:'#3085d6', cancelButtonColor:'#d33', confirmButtonText:'Si, eliminar', cancelButtonText:'Cancelar' }).then((result)=>{ if(result.isConfirmed){ $.post('<?= base_url("index.php/Principal/eliminarSolicitudContrato") ?>',{ id_solicitud:id },function(response){ if(!response.error){ Swal.fire('Eliminado','El registro ha sido eliminado.','success').then(()=>location.reload()); } else { Swal.fire('Error','No se pudo eliminar el registro.','error'); } }); } }); }
 function abrirModalArchivos(id){ $('#modal_id_solicitud').val(id); $('.check-si').prop('checked', false); $('#modalSeleccionArchivos').modal('show'); }
 function enviarFormularioArchivos(){ $('#formSeleccionArchivos').submit(); }
@@ -259,25 +271,45 @@ function editarInstrumentoContrato(id, indice){
         }
     });
 }
-function subirNoContrato(id, noContratoActual){
+function subirNoContrato(id, noContratoActual, asignadoActual) {
     Swal.fire({
         title: 'Subir No. Contrato',
-        input: 'text',
-        inputValue: noContratoActual || '',
-        inputPlaceholder: 'Escribe el No. contrato',
+        html: `
+            <label class="d-block" for="swal-no-contrato">No. Contrato</label>
+            <input id="swal-no-contrato" class="swal2-input mt-0" type="text">
+            <label class="d-block mt-3" for="swal-asignado">Asignado</label>
+            <input id="swal-asignado" class="swal2-input mt-0" type="email" placeholder="correo@ejemplo.com" required>
+        `,
+        didOpen: (popup) => {
+            popup.querySelector('#swal-no-contrato').value = noContratoActual || '';
+            popup.querySelector('#swal-asignado').value = asignadoActual || '';
+        },
+        focusConfirm: false,
         showCancelButton: true,
         confirmButtonText: 'Guardar',
         cancelButtonText: 'Cancelar',
-        preConfirm: (noContrato) => {
+        preConfirm: () => {
+            const noContrato = document.getElementById('swal-no-contrato').value;
+            const campoAsignado = document.getElementById('swal-asignado');
+
             if (!noContrato || noContrato.trim() === '') {
                 Swal.showValidationMessage('El No. contrato es requerido');
                 return false;
             }
+
+            if (!campoAsignado.checkValidity()) {
+                Swal.showValidationMessage('Ingrese un correo válido en Asignado.');
+                return false;
+            }
+
             return $.post('<?= base_url("index.php/Principal/guardarNoContratoSolicitudContrato") ?>', {
                 id_solicitud_contrato: id,
-                no_contrato: noContrato.trim()
-            }).then(response => response).catch(() => {
-                Swal.showValidationMessage('No se pudo guardar el No. contrato');
+                no_contrato: noContrato.trim(),
+                asignado: campoAsignado.value.trim()
+            })
+            .then(response => response)
+            .catch(() => {
+                Swal.showValidationMessage('No se pudo guardar la información');
             });
         }
     }).then((result) => {
@@ -286,12 +318,13 @@ function subirNoContrato(id, noContratoActual){
         }
         const response = result.value || {};
         if (response.error) {
-            Swal.fire('Error', response.respuesta || 'No se pudo guardar el No. contrato.', 'error');
+            Swal.fire('Error', response.respuesta || 'No se pudo guardar la información.', 'error');
         } else {
-            Swal.fire('Exito', response.respuesta || 'No. contrato guardado correctamente.', 'success').then(() => location.reload());
+            Swal.fire('Éxito', response.respuesta || 'Datos guardados correctamente.', 'success').then(() => location.reload());
         }
     });
 }
+
 function liberarSolicitud(id_solicitud){
     Swal.fire({
         title: 'Enviar a CRFyAP',

@@ -8178,6 +8178,7 @@ class Principal extends BaseController
                  ]);
                  if (!empty($solicitudBase->data)) {
                      $sol->no_contrato = $solicitudBase->data[0]->no_contrato ?? '';
+                     $sol->asignado = $solicitudBase->data[0]->asignado ?? '';
                  }
             }
         }
@@ -8198,6 +8199,7 @@ class Principal extends BaseController
                     if (!empty($solicitudBase->data)) {
                         $instrumentos = $solicitudBase->data[0]->instrumento_juridico ?? null;
                         $sol->instrumento_juridico = $instrumentos;
+                        $sol->asignado = $solicitudBase->data[0]->asignado ?? null;
                     }
                 }
 
@@ -8224,6 +8226,8 @@ class Principal extends BaseController
 
         $idSolicitud = (int) ($this->request->getPost('id_solicitud_contrato') ?? 0);
         $noContrato = trim((string) ($this->request->getPost('no_contrato') ?? ''));
+        $asignado = $this->request->getPost('asignado');
+        $asignado = is_string($asignado) ? trim($asignado) : '';
 
         if ($idSolicitud <= 0) {
             $response->respuesta = 'Solicitud no valida.';
@@ -8235,9 +8239,15 @@ class Principal extends BaseController
             return $this->respond($response);
         }
 
+        if (!filter_var($asignado, FILTER_VALIDATE_EMAIL)) {
+            $response->respuesta = 'Ingrese un correo válido en Asignado.';
+            return $this->respond($response);
+        }
+
         $res = $globals->saveTabla(
             [
                 'no_contrato' => $noContrato,
+                'asignado' => $asignado,
                 'usu_act' => $session->id_usuario ?? 0,
                 'fec_act' => date('Y-m-d H:i:s')
             ],
@@ -8277,6 +8287,8 @@ class Principal extends BaseController
 
         $idSolicitud = (int) ($this->request->getPost('id_solicitud_convenio') ?? 0);
         $noConvenio = trim((string) ($this->request->getPost('no_convenio') ?? ''));
+        $asignado = $this->request->getPost('asignado');
+        $asignado = is_string($asignado) ? trim($asignado) : '';
 
         if ($idSolicitud <= 0) {
             $response->respuesta = 'Solicitud no valida.';
@@ -8288,9 +8300,15 @@ class Principal extends BaseController
             return $this->respond($response);
         }
 
+        if (!filter_var($asignado, FILTER_VALIDATE_EMAIL)) {
+            $response->respuesta = 'Ingrese un correo válido en Asignado.';
+            return $this->respond($response);
+        }
+
         $res = $globals->saveTabla(
             [
                 'no_convenio' => $noConvenio,
+                'asignado' => $asignado,
                 'usu_act' => $session->id_usuario ?? 0,
                 'fec_act' => date('Y-m-d H:i:s')
             ],
@@ -13376,6 +13394,7 @@ class Principal extends BaseController
                 ]);
                 if (!empty($solicitudBase->data)) {
                     $s->no_convenio = $solicitudBase->data[0]->no_convenio ?? '';
+                    $s->asignado = $solicitudBase->data[0]->asignado ?? '';
                 }
 
                 if (!empty($s->proveedor_rfc)) {

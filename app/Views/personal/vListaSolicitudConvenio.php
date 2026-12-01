@@ -105,12 +105,12 @@
                                                             <button class="btn btn-sm btn-primary" title="Subir Instrumento Juridico" onclick="subirInstrumentoJuridico(<?= $sol->id_solicitud_convenio ?>)"><i class="fas fa-upload"></i> Subir Instrumento</button>
                                                         <?php endif; ?>
                                                         <?php if (in_array((int) ($session->id_perfil ?? 0), [1, 7], true)): ?>
-                                                            <button class="btn btn-sm <?=($sol->no_convenio)?'btn-pink':'btn-dark'?>" title="Subir No. Convenio" onclick='subirNoConvenio(<?= (int) $sol->id_solicitud_convenio ?>, <?= json_encode((string) ($sol->no_convenio ?? ''), JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
+                                                            <button class="btn btn-sm <?=($sol->no_convenio)?'btn-pink':'btn-dark'?>" title="Subir No. Convenio" onclick='subirNoConvenio(<?= (int) $sol->id_solicitud_convenio ?>, <?= json_encode((string) ($sol->no_convenio ?? ''), JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>, <?= json_encode((string) ($sol->asignado ?? ''), JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>)'>
                                                                 <i class="fas fa-file-signature"></i>
                                                             </button>
                                                         <?php endif; ?>
                                                         <?php if (!empty($sol->no_convenio)): ?>
-                                                            <button class="btn btn-sm btn-outline-info" title="Ver No. Convenio" onclick='verNoDocumento("No. Convenio", <?= json_encode((string) $sol->no_convenio, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
+                                                            <button class="btn btn-sm btn-outline-info" title="Ver No. Convenio" onclick='verNoDocumento("No. Convenio", <?= json_encode((string) $sol->no_convenio, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>, <?= json_encode((string) ($sol->asignado ?? ''), JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>)'>
                                                                 <i class="fas fa-hashtag"></i>
                                                             </button>
                                                         <?php endif; ?>
@@ -223,7 +223,19 @@ const crfyapConvenios = <?= json_encode(array_reduce($solicitudes ?? [], functio
 $(document).ready(function(){ $('#datatable-convenios').DataTable({ language:{ url:'https://cdn.datatables.net/plug-ins/1.10.25/i18n/Spanish.json' } }); });
 function declinaSolicitud(id){ Swal.fire({ title:'Deseas declinar la solicitud?', text:'Ingresa el motivo de la declinacion:', icon:'warning', input:'textarea', inputPlaceholder:'Escribe el motivo aqui...', showCancelButton:true, confirmButtonColor:'#d33', cancelButtonColor:'#3085d6', confirmButtonText:'Si, declinar', cancelButtonText:'Cancelar', preConfirm:(motivo)=>{ if(!motivo || motivo.trim()===''){ Swal.showValidationMessage('El motivo es obligatorio'); return false; } return motivo; } }).then((result)=>{ if(result.isConfirmed){ $.post('<?= base_url("index.php/Principal/declinarSolicitudConvenio") ?>',{ id_solicitud:id, motivo:result.value },function(response){ if(!response.error){ Swal.fire('Declinado','El registro ha sido declinado.','success').then(()=>location.reload()); } else { Swal.fire('Error','No se pudo declinar el registro.','error'); } }); } }); }
 function verMotivo(motivo){ Swal.fire({ title:'Motivo de Declinacion', text: motivo || 'No se especifico un motivo.', icon:'info', confirmButtonText:'Cerrar', confirmButtonColor:'#5b73e8' }); }
-function verNoDocumento(titulo, valor){ Swal.fire({ title: titulo, text: valor, icon: 'info', confirmButtonText: 'Cerrar', confirmButtonColor: '#5b73e8' }); }
+function verNoDocumento(titulo, valor, asignado) {
+    Swal.fire({
+        title: titulo,
+        html: '<p class="mb-3" data-numero></p><p class="mb-0"><strong>Asignado:</strong> <span data-asignado></span></p>',
+        didOpen: (popup) => {
+            popup.querySelector('[data-numero]').textContent = valor;
+            popup.querySelector('[data-asignado]').textContent = asignado || 'Sin asignar';
+        },
+        icon: 'info',
+        confirmButtonText: 'Cerrar',
+        confirmButtonColor: '#5b73e8'
+    });
+}
 function eliminarSolicitud(id){ Swal.fire({ title:'Deseas eliminar la solicitud?', text:'No podras revertir esto', icon:'warning', showCancelButton:true, confirmButtonColor:'#3085d6', cancelButtonColor:'#d33', confirmButtonText:'Si, eliminar', cancelButtonText:'Cancelar' }).then((result)=>{ if(result.isConfirmed){ $.post('<?= base_url("index.php/Principal/eliminarSolicitudConvenio") ?>',{ id_solicitud:id },function(response){ if(!response.error){ Swal.fire('Eliminado','El registro ha sido eliminado.','success').then(()=>location.reload()); } else { Swal.fire('Error','No se pudo eliminar el registro.','error'); } }); } }); }
 function abrirModalArchivos(id){ $('#modal_id_solicitud').val(id); $('.check-si').prop('checked', false); $('#modalSeleccionArchivos').modal('show'); }
 function enviarFormularioArchivos(){ $('#formSeleccionArchivos').submit(); }
@@ -276,23 +288,40 @@ function editarInstrumentoConvenio(id, indice){
         }
     });
 }
-function subirNoConvenio(id, noConvenioActual){
+function subirNoConvenio(id, noConvenioActual, asignadoActual) {
     Swal.fire({
         title: 'Subir No. Convenio',
-        input: 'text',
-        inputValue: noConvenioActual || '',
-        inputPlaceholder: 'Escribe el No. convenio',
+        html: `
+            <label class="d-block" for="swal-no-convenio">No. Convenio</label>
+            <input id="swal-no-convenio" class="swal2-input mt-0" type="text">
+            <label class="d-block mt-3" for="swal-asignado">Asignado</label>
+            <input id="swal-asignado" class="swal2-input mt-0" type="email" placeholder="correo@ejemplo.com" required>
+        `,
+        didOpen: (popup) => {
+            popup.querySelector('#swal-no-convenio').value = noConvenioActual || '';
+            popup.querySelector('#swal-asignado').value = asignadoActual || '';
+        },
+        focusConfirm: false,
         showCancelButton: true,
         confirmButtonText: 'Guardar',
         cancelButtonText: 'Cancelar',
-        preConfirm: (noConvenio) => {
+        preConfirm: () => {
+            const noConvenio = document.getElementById('swal-no-convenio').value.trim();
+            const campoAsignado = document.getElementById('swal-asignado');
+
             if (!noConvenio || noConvenio.trim() === '') {
                 Swal.showValidationMessage('El No. convenio es requerido');
                 return false;
             }
+            if (!campoAsignado.checkValidity()) {
+                Swal.showValidationMessage('Ingrese un correo válido en Asignado.');
+                return false;
+            }
+
             return $.post('<?= base_url("index.php/Principal/guardarNoConvenioSolicitudConvenio") ?>', {
                 id_solicitud_convenio: id,
-                no_convenio: noConvenio.trim()
+                no_convenio: noConvenio,
+                asignado: campoAsignado.value.trim()
             }).then(response => response).catch(() => {
                 Swal.showValidationMessage('No se pudo guardar el No. convenio');
             });
