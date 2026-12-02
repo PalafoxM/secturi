@@ -1923,43 +1923,87 @@ class Usuario extends BaseController
         $response->respuesta = 'Error! Error al guardar en la base de datos';
         $data = $this->request->getPost();
     
-       if(!isset($data['numero_convenio']) && !empty($data['numero_convenio'])){
-           
-        $no_convenio = $principal->getTabla(['tabla' => 'solicitud_contrato', 'where' => ['no_contrato' => $data['numero_convenio'], 'visible' => 1]]);
-        
-        if (isset($no_convenio->data) && !empty($no_convenio->data)) {
-                $dataConfig = [
-                    "tabla" => "solicitud_contrato",
-                    "editar" => true,
-                    "idEditar" => ['id_solicitud_contrato' => $no_convenio->data[0]->id_solicitud_contrato]
-                ];
-            $ok = $principal->saveTabla(['ok' => $data['motivo']], $dataConfig, ['id_user' => $session->get('id_usuario'), "script" => "estatus.Reserva"]);
-            }else{
-                $no_convenio = $principal->getTabla(['tabla' => 'solicitud_convenio', 'where' => ['no_convenio' => $data['numero_convenio'], 'visible' => 1]]);
-                $dataConfig = [
-                    "tabla" => "solicitud_convenio",
-                    "editar" => true,
-                    "idEditar" => ['id_solicitud_convenio' => $no_convenio->data[0]->id_solicitud_convenio]
-                ];
-                $ok = $principal->saveTabla(['ok' => $data['motivo']], $dataConfig, ['id_user' => $session->get('id_usuario'), "script" => "estatus.Reserva"]);
+        $idReserva = filter_var($data['id_reserva'] ?? null, FILTER_VALIDATE_INT);
+        $estatus = filter_var($data['motivo'] ?? null, FILTER_VALIDATE_INT);
+        if ($idReserva <= 0 || !in_array($estatus, [1, 2, 3], true)) {
+            $response->respuesta = 'Indique una reserva y un estatus válidos.';
+            return $this->respond($response);
+        }
+
+        $consultaReserva = $principal->getTabla([
+            'tabla' => 'reserva',
+            'where' => ['id_reserva' => $idReserva, 'visible' => 1],
+            'limit' => 1,
+        ]);
+        if ($consultaReserva->error || empty($consultaReserva->data)) {
+            $response->respuesta = 'No fue posible consultar la reserva.';
+            return $this->respond($response);
+        }
+
+        $numeroInstrumento = trim((string) ($consultaReserva->data[0]->no_convenio ?? ''));
+        $bitacora = ['id_user' => $session->get('id_usuario'), 'script' => 'estatus.Reserva'];
+        $solicitudActualizada = false;
+        if ($numeroInstrumento !== '' && in_array($estatus, [2, 3], true)) {
+            $coincidencias = [];
+            foreach (['contrato', 'convenio'] as $tipo) {
+                $tabla = 'solicitud_' . $tipo;
+                $campoId = 'id_' . $tabla;
+                $consulta = $principal->getTabla([
+                    'tabla' => $tabla,
+                    'where' => ['no_' . $tipo => $numeroInstrumento, 'visible' => 1],
+                    'limit' => 2,
+                ]);
+                if ($consulta->error) {
+                    $response->respuesta = 'No fue posible verificar el contrato o convenio de la reserva.';
+                    return $this->respond($response);
+                }
+
+                foreach ($consulta->data as $solicitud) {
+                    $coincidencias[] = [
+                        'tabla' => $tabla,
+                        'editar' => true,
+                        'idEditar' => [$campoId => $solicitud->{$campoId}, 'visible' => 1],
+                    ];
+                }
+            }
+
+            if (count($coincidencias) > 1) {
+                $response->respuesta = 'El número de instrumento coincide con varias solicitudes. No se cambió el estatus.';
+                return $this->respond($response);
+            }
+
+            // Las reservas con número capturado manualmente pueden no tener una solicitud asociada.
+            if ($coincidencias !== []) {
+                $resultadoSolicitud = $principal->saveTabla(['ok' => $estatus], $coincidencias[0], $bitacora);
+                if ($resultadoSolicitud->error) {
+                    $response->respuesta = 'No fue posible actualizar la solicitud vinculada. No se cambió el estatus de la reserva.';
+                    return $this->respond($response);
+                }
+                $solicitudActualizada = true;
             }
         }
        
         $dataConfig = [
             "tabla" => "reserva",
             "editar" => true,
-            "idEditar" => ['id_reserva' => (int)$data['id_reserva']]
+            "idEditar" => ['id_reserva' => $idReserva]
         ];
         $dataInsert = [
             "observaciones" => (isset($data['observaciones']) && !empty($data['observaciones'])) ? $data['observaciones'] : '',
-            "id_estatus" => (isset($data['motivo']) && !empty($data['motivo'])) ? (int)$data['motivo'] : '',
+            "id_estatus" => $estatus,
             "no_reserva" => (isset($data['numero_reserva']) && !empty($data['numero_reserva'])) ? (int)$data['numero_reserva'] : '',
             "usu_act" => $session->get('id_usuario'),
         ];
 
        // die(var_dump($dataInsert));
 
-        $result = $principal->saveTabla($dataInsert, $dataConfig, ['id_user' => $session->get('id_usuario'), "script" => "estatus.Reserva"]);
+        $result = $principal->saveTabla($dataInsert, $dataConfig, $bitacora);
+        if ($result->error) {
+            if ($solicitudActualizada) {
+                $response->respuesta = 'Se actualizó la solicitud vinculada, pero no se confirmó el guardado de la reserva. Vuelva a intentar.';
+            }
+            return $this->respond($response);
+        }
 
         // Actualizar tabla presupuesto
         if (isset($data['id_presupuesto_estatus']) && is_array($data['id_presupuesto_estatus'])) {
