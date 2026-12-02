@@ -1833,15 +1833,30 @@ class Usuario extends BaseController
 
     public function enviarCorreoPagos($correo)
     {
+        return $this->enviarCorreoCambioPago($correo);
+    }
+
+    private function enviarCorreoCambioPago($correo, ?string $motivoDeclinacion = null)
+    {
         // Inicializar servicios y objetos
         $email = \Config\Services::email();
 
         $response = new \stdClass();
-
-
+        $esDeclinacion = $motivoDeclinacion !== null;
+        $titulo = $esDeclinacion ? 'Su reserva PT fue declinada' : '¡El estatus de su pago cambio!';
+        $liga = $esDeclinacion
+            ? 'https://secturnet.guanajuato.gob.mx/susi/index.php/Principal/concluidosDeclinados'
+            : base_url('index.php/Principal/concluidosAceptados');
+        $textoLiga = $esDeclinacion ? 'Ver reservas declinadas' : 'Seguimiento Pago';
+        $motivoHtml = '';
+        if ($esDeclinacion) {
+            $motivo = trim($motivoDeclinacion);
+            $motivoHtml = '<p style="font-size: 16px;"><strong>Motivo de la declinación:</strong><br>'
+                . nl2br(esc($motivo !== '' ? $motivo : 'No se especificó un motivo.')) . '</p>';
+        }
 
         $email->setTo($correo);
-        $email->setSubject('ESTATUS DE PAGO CAMBIO');
+        $email->setSubject($esDeclinacion ? 'RESERVA PT DECLINADA' : 'ESTATUS DE PAGO CAMBIO');
         $email->setMessage('
                     <div style="font-family: Arial, sans-serif; background-color: #f4f4f4; padding: 20px;">
                         <div style="max-width: 600px; margin: auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 0 10px rgba(0,0,0,0.1);">
@@ -1849,9 +1864,10 @@ class Usuario extends BaseController
                                 <img src="' . base_url('assets/images/logo-sm.png') . '" alt="Logo" style="height: 60px;">
                             </div>
                             <div style="padding: 30px; color: #333;">
-                                <h1 style="color: #004080;">¡El estatus de su pago cambio!</h1>
+                                <h1 style="color: #004080;">' . $titulo . '</h1>
+                                ' . $motivoHtml . '
                                 <p style="font-size: 16px;">Favor de <strong> Ingresar a SUSI</strong>.</p>
-                                <p style="font-size: 15px;"><a href="' . base_url() . 'index.php/Principal/concluidosAceptados"><strong>Seguimiento Pago</strong></a></p>
+                                <p style="font-size: 15px;"><a href="' . esc($liga, 'attr') . '"><strong>' . $textoLiga . '</strong></a></p>
                             </div>
                             <div style="background-color: #e0e0e0; text-align: center; padding: 15px; font-size: 13px; color: #666;">
                                 © ' . date('Y') . ' Sistema de Atención SUSI. Todos los derechos reservados.
@@ -2030,13 +2046,15 @@ class Usuario extends BaseController
             $correo = $principal->getTabla(['tabla' => 'vw_usuario', 'where' => ['id_usuario' => $id_usuario, 'visible' => 1]])->data[0]->correo;
        
            if($session->get('id_usuario')!=1){
-                if (isset($data['motivo']) && (int)$data['motivo'] === 3) {
+                if ($estatus === 3) {
                     $datosCorreo = [
                         'no_reserva' => $usuReg[0]->no_reserva,
                         'no_convenio' => $usuReg[0]->no_convenio,
                         'total_importe' => $usuReg[0]->total_importe
                     ];
                     $this->enviarCorreoAceptacion($correo, $datosCorreo);
+                } elseif ($estatus === 2) {
+                    $this->enviarCorreoCambioPago($correo, (string) $dataInsert['observaciones']);
                 } else {
                     $this->enviarCorreoPagos($correo);
                 }
