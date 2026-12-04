@@ -592,7 +592,7 @@ class Usuario extends BaseController
         $resul = $datosReporte['resul'];
 
         if (empty($resul)) {
-            $response->respuesta = "No se encontrarÃ³n datos en el<strong> periodo indicado</strong>";
+            $response->respuesta = "No se encontrarón datos en el<strong> periodo indicado</strong>";
         }
         else {
             $response->error = false;
@@ -874,6 +874,7 @@ class Usuario extends BaseController
             $anio . '-03-16' => 'Natalicio de Benito Juárez',
             $anio . '-05-01' => 'Día del Trabajo',
             $anio . '-09-16' => 'Día de la Independencia',
+            $anio . '-11-02' => 'Asueto',
             $anio . '-11-17' => 'Asueto',
             $anio . '-12-12' => 'Dia de la Virgen de Guadalupe',
             '2025-12-25' => 'Navidad',

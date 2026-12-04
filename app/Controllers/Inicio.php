@@ -6013,7 +6013,6 @@ class Inicio extends BaseController
                 $data['periodo_factura_rows'] = $this->prepararDesgloseFiscalFacturas($items->data ?? []);
                 $rows = count($data['periodo_factura_rows']);
                 $data['rows'] = $rows;
-
                 /*
                  * Total por factura con retenciones:
                  * subtotal + IVA + propina - ISR - ISR cedular.
