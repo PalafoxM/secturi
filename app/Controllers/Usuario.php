@@ -1595,13 +1595,13 @@ class Usuario extends BaseController
                     // VALIDACIÓN ENTRADA
                     if (!$validadoEntrada) {
                         if (!empty($entrada)) {
-                            if ($entrada > '08:46:00' && $entrada < '09:00:00') {
+                            if ($entrada > '08:46:00' && $entrada <= '09:00:00') {
                                 $sheet->getStyle($colEntrada . $fila)
                                     ->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
                                     ->getStartColor()->setARGB('FFFFFF00'); // naranja
                                 $total_retardos++;
                             }
-                            if ($entrada > '09:01:00' && $entrada < '12:00:00') {
+                            if ($entrada > '09:01:00' && $entrada <= '12:00:00') {
                                 $sheet->getStyle($colEntrada . $fila)
                                     ->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
                                     ->getStartColor()->setARGB('FFFF0000'); // rojo
