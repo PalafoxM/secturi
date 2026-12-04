@@ -345,6 +345,7 @@ class Usuario extends BaseController
             $anio . '-04-03' => 'Semana Santa',
             $anio . '-05-01' => 'Dia del Trabajo',
             $anio . '-09-16' => 'Dia de la Independencia',
+            $anio . '-11-02' => 'Asueto',
             $anio . '-11-17' => 'Asueto',
             $anio . '-12-12' => 'Dia de la Virgen de Guadalupe',
             $anio . '-12-25' => 'Navidad',
@@ -548,11 +549,12 @@ class Usuario extends BaseController
                     if (!isset($usuarios[$nombre][$fechaYmd])) {
                         $usuarios[$nombre][$fechaYmd] = $this->crearDiaReporte();
                     }
-                    $usuarios[$nombre][$fechaYmd]['incidencias'][] = [
+                    // El asueto se evalúa antes que las incidencias individuales al exportar.
+                    array_unshift($usuarios[$nombre][$fechaYmd]['incidencias'], [
                         'estatus' => 3,
                         'nombre' => strtoupper($diasFestivosGenerales[$fechaYmd]),
                         'tipo' => null,
-                    ];
+                    ]);
                 }
             }
 
