@@ -76,11 +76,11 @@
         $fecha = strtotime($registro_pt->fecha_tramite);
         $fecha_texto = "SILAO, GTO. " . date("d", strtotime($registro_pt->fecha_tramite)) . " DE " . $meses[date("n", strtotime($registro_pt->fecha_tramite))-1] . " DEL " . date("Y", strtotime($registro_pt->fecha_tramite));
         
-        $folio = isset($registro_pt->no_consecutivo) ? $registro_pt->no_consecutivo : 'SIN FOLIO';
+        $folio = $folio_documento_pt ?? $registro_pt->no_consecutivo ?? 'SIN FOLIO';
     ?>
     <div class="date-folio">
         <div><?= $fecha_texto ?></div>
-        <div style="margin-top: 10px;">FOLIO <span style="font-style: italic;"><?= $folio ?></span></div>
+        <div style="margin-top: 10px;">FOLIO <span style="font-style: italic;"><?= esc($folio) ?></span></div>
     </div>
 
     <!-- Recipient -->

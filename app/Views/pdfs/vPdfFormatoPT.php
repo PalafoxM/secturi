@@ -85,7 +85,7 @@
             <tr>
                 <td>21</td>
                 <td><?= isset($registro_pt->fecha_tramite) ? date('d/m/Y', strtotime($registro_pt->fecha_tramite)) : '' ?></td>
-                <td><?= isset($registro_pt->no_consecutivo) ? $registro_pt->no_consecutivo : '' ?></td>
+                <td><?= esc($folio_documento_pt ?? $registro_pt->no_consecutivo ?? '') ?></td>
             </tr>
         </tbody>
     </table>

@@ -8955,7 +8955,11 @@ class Principal extends BaseController
             // Header Data  
             $sheet->setCellValue('H7', date('d/m/Y', strtotime($registro->fecha_tramite)));
            
-            $sheet->setCellValue('H9', $registro->no_consecutivo);
+            $folioDocumento = \App\Libraries\FolioExportacionPT::formatear(
+                (string) $registro->no_consecutivo,
+                $this->request->getGet('tipo_documento_pt')
+            );
+            $sheet->setCellValueExplicit('H9', $folioDocumento, \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
             $sheet->getStyle('H9')->getFont()->setSize(8);
             // Checkboxes (using 'X' or 'Si' as per template logic - assuming 'Si'/'No' text based on image)
             // 02_Póliza

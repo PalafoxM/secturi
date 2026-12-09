@@ -5094,6 +5094,10 @@ class Inicio extends BaseController
                // $proveedor = $globals->getTabla(["tabla" => "proveedor", "where" => ["id_proveedor" => $registro->data[0]->nombre_proveedor_1]]);
                 //$registro->data[0]->nombre_proveedor_1 = $proveedor->data[0]->razon_social;
                 $data['registro_pt'] = $registro->data[0];
+                $data['folio_documento_pt'] = \App\Libraries\FolioExportacionPT::formatear(
+                    (string) ($data['registro_pt']->no_consecutivo ?? 'SIN FOLIO'),
+                    $this->request->getGet('tipo_documento_pt')
+                );
                 $items = $globals->getTabla(["tabla" => "manual_factura", "where" => ["id_registro_pt" => $id , "visible" => 1]]);
                    foreach($items->data as $item){
                             $partida = $globals->getTabla([
@@ -5160,6 +5164,7 @@ class Inicio extends BaseController
         
         $data['scripts'] = array('inicio');
         $data['edita'] = 0;
+        $data['seleccionarTipoDocumentoPT'] = true;
         $data['contentView'] = 'secciones/vListaHojaAzul';
         $this->_renderView($data);
     }
@@ -5448,6 +5453,10 @@ class Inicio extends BaseController
                // $registro->data[0]->nombre_proveedor_1 = $proveedor->data[0]->razon_social;
               //  $data['proveedor'] = $proveedor->data[0];
                 $data['registro_pt'] = $registro->data[0];
+                $data['folio_documento_pt'] = \App\Libraries\FolioExportacionPT::formatear(
+                    (string) ($data['registro_pt']->no_consecutivo ?? ''),
+                    $this->request->getGet('tipo_documento_pt')
+                );
                 $items = $globals->getTabla(["tabla" => "manual_factura", "where" => ["id_registro_pt" => $id , "visible" => 1]]);
                 $facturas = $items->data ?? [];
                 $facturasPreparadas = $this->prepararDesgloseFiscalFacturas($facturas);

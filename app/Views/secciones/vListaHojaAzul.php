@@ -58,9 +58,9 @@ $session = \Config\Services::session();
                                             <?php endif; ?>           
                    
                                             <td class="text-center text-nowrap">
-                                                <a class="btn btn-outline-secondary btn-round" href="<?php echo base_url().'index.php/Inicio/pdfPagoTerceros?id='.$e->id_formulario_pt ?>" target="_blank" title="Hoja Azul" ><i
+                                                <a class="btn btn-outline-secondary btn-round" href="<?php echo base_url().'index.php/Inicio/pdfPagoTerceros?id='.$e->id_formulario_pt ?>" target="_blank" title="Hoja Azul" <?= !empty($seleccionarTipoDocumentoPT) ? 'onclick="return elegirTipoDocumentoPT(this)"' : '' ?>><i
                                                         class="mdi mdi-file-pdf font-18"></i></a> 
-                                                <a class="btn btn-outline-primary btn-round" href="<?php echo base_url().'index.php/Inicio/pdfLiberacionPago?id='.$e->id_formulario_pt ?>" target="_blank" title="Liberacion de Pago" ><i
+                                                <a class="btn btn-outline-primary btn-round" href="<?php echo base_url().'index.php/Inicio/pdfLiberacionPago?id='.$e->id_formulario_pt ?>" target="_blank" title="Liberacion de Pago" <?= !empty($seleccionarTipoDocumentoPT) ? 'onclick="return elegirTipoDocumentoPT(this)"' : '' ?>><i
                                                         class="mdi mdi-file-pdf font-18"></i></a> 
                                                
                                                 <a class="btn btn-outline-info btn-round" href="<?php echo base_url().'index.php/Inicio/pdfEncabezadoFactura?id='.$e->id_formulario_pt ?>" target="_blank" title="Encabezado de Factura" ><i
@@ -68,8 +68,13 @@ $session = \Config\Services::session();
 
                                                 <a class="btn btn-outline-success btn-round" href="<?php echo base_url().'index.php/Inicio/pdfEncabezadoFacturaTicket?id='.$e->id_formulario_pt ?>" target="_blank" title="Encabezado de Ticket" ><i
                                                         class="mdi mdi-ballot-outline font-18"></i></a>
-                                                 <a class="btn btn-outline-warning btn-round" onclick="descargarExcel(<?= $e->id_formulario_pt ?>)" title="Anexo 001"><i
+                                                <?php if (!empty($seleccionarTipoDocumentoPT)): ?>
+                                                <a class="btn btn-outline-warning btn-round" href="<?= base_url('index.php/Principal/Archivo/' . (int) $e->id_formulario_pt . '/1') ?>" onclick="return elegirTipoDocumentoPT(this)" title="Anexo 01" data-anexo-pt><i
+                                                        class="mdi mdi-file-excel font-18"></i></a>
+                                                <?php else: ?>
+                                                <a class="btn btn-outline-warning btn-round" onclick="descargarExcel(<?= $e->id_formulario_pt ?>)" title="Anexo 001"><i
                                                         class="mdi mdi-file-excel font-18"></i></a> 
+                                                <?php endif; ?>
                                                 <?php if(isset($anio) && $anio == 2025): ?>
                                                 <a class="btn btn-outline-primary btn-round" href="<?php echo base_url().'index.php/Inicio/generarFormatoPT?id='.$e->id_formulario_pt.'&seguir_pagando=1&anio=2025'?>" title="Seguir pagando" ><i
                                                         class="mdi mdi-cash-plus font-18"></i></a>
@@ -139,7 +144,35 @@ $session = \Config\Services::session();
         });
     });
 
-        function descargarExcel(id){
+    function elegirTipoDocumentoPT(enlace) {
+        const esAnexo = enlace.hasAttribute('data-anexo-pt');
+        Swal.fire({
+            title: enlace.title,
+            text: esAnexo ? 'El llenado del Anexo 01 se realiza manualmente según las necesidades del pago.' : undefined,
+            input: 'radio',
+            inputOptions: { refrendo: 'Refrendo', pasivo: 'Pasivo', normal: 'Normal' },
+            inputValue: 'normal',
+            showCancelButton: true,
+            confirmButtonText: esAnexo ? 'Descargar' : 'Abrir PDF',
+            cancelButtonText: 'Cancelar',
+            preConfirm: (tipo) => {
+                if (!['refrendo', 'pasivo', 'normal'].includes(tipo)) {
+                    Swal.showValidationMessage('Selecciona un tipo de documento.');
+                    return false;
+                }
+                const url = new URL(enlace.href);
+                url.searchParams.set('tipo_documento_pt', tipo);
+                if (esAnexo) {
+                    window.location.href = url.href;
+                } else {
+                    window.open(url.href, '_blank', 'noopener');
+                }
+            }
+        });
+        return false;
+    }
+
+    function descargarExcel(id){
          Swal.fire({
             title: 'Atención',
             text: "Estimado Personal, el llenado del Anexo 01 se realiza manualmente dependiendo de las necesidades del pago",
