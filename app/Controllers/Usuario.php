@@ -294,24 +294,16 @@ class Usuario extends BaseController
 
     private function integrarAsistenciasReporte(array $registros): array
     {
-        $manana = [];
-        $tarde = [];
+        $entradas = [];
         $salidas = [];
 
         foreach ($registros as $registro) {
             $horaInicio = $this->normalizarHoraReporte($registro->hora_inicio ?? ($registro->entrada ?? ''));
             $horaFin = $this->normalizarHoraReporte($registro->hora_fin ?? ($registro->salida ?? ''));
 
-            foreach ([$horaInicio, $horaFin] as $hora) {
-                if ($hora === '') {
-                    continue;
-                }
-
-                if ($hora < '12:00:00') {
-                    $manana[] = $hora;
-                } else {
-                    $tarde[] = $hora;
-                }
+            // La hora registrada conserva su tipo aunque esté fuera del horario laboral.
+            if ($horaInicio !== '') {
+                $entradas[] = $horaInicio;
             }
 
             if ($horaFin !== '') {
@@ -319,13 +311,9 @@ class Usuario extends BaseController
             }
         }
 
-        sort($manana);
-        sort($tarde);
-        sort($salidas);
-
         return [
-            'entrada' => !empty($manana) ? $manana[0] : '',
-            'salida' => !empty($tarde) ? end($tarde) : (!empty($salidas) ? end($salidas) : ''),
+            'entrada' => $entradas !== [] ? min($entradas) : '',
+            'salida' => $salidas !== [] ? max($salidas) : '',
         ];
     }
 
@@ -1519,7 +1507,7 @@ class Usuario extends BaseController
 
                         // Otros estatus (rechazado/en proceso)
                         if ($estatus === 2) {
-                            $valorEntrada = 'Declinado';
+                            $valorEntrada = $entrada !== '' ? $entrada : 'Declinado';
                             $sheet->getStyle($colEntrada . $fila)
                                 ->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
                                 ->getStartColor()->setARGB('FFFF0000');
@@ -1533,7 +1521,7 @@ class Usuario extends BaseController
                             // En proceso
                             // (Logica original mantenida pero adaptada a flags)
                             if ($horaInicio >= '08:00:00' && $horaFin <= '12:00:00') {
-                                $valorEntrada = 'Sin validar';
+                                $valorEntrada = $entrada !== '' ? $entrada : 'Sin validar';
                                 $sheet->getStyle($colEntrada . $fila)
                                     ->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
                                     ->getStartColor()->setARGB('FFFF0000');
@@ -1542,7 +1530,7 @@ class Usuario extends BaseController
                                 break;
                             }
                             if ($horaInicio >= '12:00:00' && $horaFin <= '16:00:00') {
-                                $valorSalida = 'Sin validar';
+                                $valorSalida = $salida !== '' ? $salida : 'Sin validar';
                                 $sheet->getStyle($colSalida . $fila)
                                     ->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
                                     ->getStartColor()->setARGB('FFFF0000');
@@ -1599,7 +1587,7 @@ class Usuario extends BaseController
                                     ->getStartColor()->setARGB('FFFFFF00'); // naranja
                                 $total_retardos++;
                             }
-                            if ($entrada > '09:01:00' && $entrada <= '12:00:00') {
+                            if ($entrada > '09:01:00') {
                                 $sheet->getStyle($colEntrada . $fila)
                                     ->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
                                     ->getStartColor()->setARGB('FFFF0000'); // rojo
